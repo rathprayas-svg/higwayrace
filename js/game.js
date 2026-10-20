@@ -40,6 +40,18 @@ class CarRenderer {
             return;
         }
 
+        if (style === 'racing') {
+            this.drawRacingCar(car, indicators);
+            context.restore();
+            return;
+        }
+
+        if (style === 'sedan') {
+            this.drawSedan(car, indicators);
+            context.restore();
+            return;
+        }
+
         const bodyTop = style === 'truck' ? 12 : style === 'sedan' ? 14 : 8;
         context.fillStyle = color;
         context.beginPath();
@@ -77,8 +89,164 @@ class CarRenderer {
         context.fillStyle = '#e74c3c';
         context.fillRect(x + 4, y + height - 12, 9, 5);
         context.fillRect(x + width - 13, y + height - 12, 9, 5);
+        this.drawBrakeLights(car, indicators);
         this.drawIndicators(car, indicators);
         context.restore();
+    }
+
+    drawBrakeLights(car, { braking } = {}) {
+        if (!braking) return;
+        const context = this.ctx;
+        context.save();
+        context.fillStyle = '#ff2d2d';
+        context.shadowColor = '#ff0000';
+        context.shadowBlur = 9;
+        context.fillRect(car.x + 3, car.y + car.height - 14, car.width * 0.24, 7);
+        context.fillRect(car.x + car.width * 0.76 - 3, car.y + car.height - 14, car.width * 0.24, 7);
+        context.restore();
+    }
+
+    drawSedan(car, indicators) {
+        const { x, y, width, height, color } = car;
+        const context = this.ctx;
+        const darkPaint = this.shade(color, -28);
+        const lightPaint = this.shade(color, 15);
+
+        // A long bonnet, wide passenger compartment, and separate boot give this car
+        // the three-box outline of a conventional sedan.
+        context.fillStyle = color;
+        context.beginPath();
+        context.moveTo(x + width * 0.22, y + 5);
+        context.lineTo(x + width * 0.78, y + 5);
+        context.lineTo(x + width * 0.9, y + height * 0.22);
+        context.lineTo(x + width * 0.94, y + height * 0.82);
+        context.quadraticCurveTo(x + width * 0.94, y + height - 4, x + width * 0.8, y + height - 4);
+        context.lineTo(x + width * 0.2, y + height - 4);
+        context.quadraticCurveTo(x + width * 0.06, y + height - 4, x + width * 0.06, y + height * 0.82);
+        context.lineTo(x + width * 0.1, y + height * 0.22);
+        context.closePath();
+        context.fill();
+
+        // Hood contour and a large framed glasshouse with front and rear windows.
+        context.fillStyle = lightPaint;
+        context.fillRect(x + width * 0.2, y + 11, width * 0.6, 3);
+        context.fillStyle = darkPaint;
+        context.beginPath();
+        this.roundedRect(x + width * 0.17, y + height * 0.24, width * 0.66, height * 0.42, 7);
+        context.fill();
+        context.fillStyle = '#77c7eb';
+        context.beginPath();
+        this.roundedRect(x + width * 0.22, y + height * 0.28, width * 0.56, height * 0.16, 4);
+        context.fill();
+        context.fillStyle = '#4c93bf';
+        context.beginPath();
+        this.roundedRect(x + width * 0.22, y + height * 0.48, width * 0.56, height * 0.13, 3);
+        context.fill();
+        context.fillStyle = darkPaint;
+        context.fillRect(x + width * 0.48, y + height * 0.27, 2, height * 0.36);
+
+        // Door seams, handles, and wheels make the four-door body easy to read from above.
+        context.strokeStyle = this.shade(color, -36);
+        context.lineWidth = 1;
+        [0.47, 0.65].forEach(position => {
+            context.beginPath();
+            context.moveTo(x + width * 0.12, y + height * position);
+            context.lineTo(x + width * 0.88, y + height * position);
+            context.stroke();
+        });
+        context.fillStyle = '#1b2631';
+        [0.3, 0.69].forEach(position => {
+            context.beginPath();
+            this.roundedRect(x - 3, y + height * position, 6, height * 0.18, 3);
+            context.fill();
+            context.beginPath();
+            this.roundedRect(x + width - 3, y + height * position, 6, height * 0.18, 3);
+            context.fill();
+        });
+        context.fillStyle = '#f8e36a';
+        context.fillRect(x + 5, y + 10, width * 0.2, 5);
+        context.fillRect(x + width * 0.8 - 5, y + 10, width * 0.2, 5);
+        context.fillStyle = '#202a34';
+        context.fillRect(x + width * 0.24, y + height - 12, width * 0.52, 4);
+        context.fillStyle = '#e74c3c';
+        context.fillRect(x + 5, y + height - 10, width * 0.18, 4);
+        context.fillRect(x + width * 0.82, y + height - 10, width * 0.18 - 5, 4);
+        this.drawBrakeLights(car, indicators);
+        this.drawIndicators(car, indicators);
+    }
+
+    drawRacingCar(car, indicators) {
+        const { x, y, width, height, color } = car;
+        const context = this.ctx;
+        const centre = x + width / 2;
+        const darkPaint = this.shade(color, -30);
+        const lightPaint = this.shade(color, 18);
+
+        // Slick tyres sit outside the narrow, tapered chassis, making the silhouette
+        // read as an open-wheel race car rather than a road car.
+        context.fillStyle = '#111820';
+        [[0.02, 0.27], [0.78, 0.27], [0.02, 0.64], [0.78, 0.64]].forEach(([left, top]) => {
+            context.beginPath();
+            this.roundedRect(x + width * left, y + height * top, width * 0.2, height * 0.24, 4);
+            context.fill();
+        });
+        context.fillStyle = '#4b5563';
+        [[0.02, 0.33], [0.78, 0.33], [0.02, 0.7], [0.78, 0.7]].forEach(([left, top]) => {
+            context.fillRect(x + width * left + 2, y + height * top, width * 0.2 - 4, 2);
+        });
+
+        // Front wing and nose.
+        context.fillStyle = '#161d27';
+        context.fillRect(x + width * 0.04, y + 2, width * 0.92, 5);
+        context.fillStyle = lightPaint;
+        context.fillRect(x + width * 0.1, y + 7, width * 0.8, 3);
+        context.fillStyle = color;
+        context.beginPath();
+        context.moveTo(centre - width * 0.13, y + 5);
+        context.lineTo(centre + width * 0.13, y + 5);
+        context.lineTo(centre + width * 0.19, y + height * 0.51);
+        context.lineTo(centre + width * 0.27, y + height * 0.84);
+        context.lineTo(centre + width * 0.19, y + height - 7);
+        context.lineTo(centre - width * 0.19, y + height - 7);
+        context.lineTo(centre - width * 0.27, y + height * 0.84);
+        context.lineTo(centre - width * 0.19, y + height * 0.51);
+        context.closePath();
+        context.fill();
+
+        // A high-contrast centre stripe and cockpit glass make the livery legible at speed.
+        context.fillStyle = '#ffffff';
+        context.fillRect(centre - width * 0.055, y + 10, width * 0.11, height - 25);
+        context.fillStyle = darkPaint;
+        context.beginPath();
+        context.ellipse(centre, y + height * 0.4, width * 0.19, height * 0.15, 0, 0, Math.PI * 2);
+        context.fill();
+        context.fillStyle = '#6dd5fa';
+        context.beginPath();
+        context.ellipse(centre, y + height * 0.37, width * 0.12, height * 0.09, 0, 0, Math.PI * 2);
+        context.fill();
+
+        // Race number roundel on the engine cover.
+        context.fillStyle = '#ffffff';
+        context.beginPath();
+        context.arc(centre, y + height * 0.69, width * 0.14, 0, Math.PI * 2);
+        context.fill();
+        context.fillStyle = '#18212f';
+        context.font = `bold ${Math.max(11, Math.round(width * 0.28))}px Arial`;
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        context.fillText('7', centre, y + height * 0.695);
+        context.textAlign = 'start';
+        context.textBaseline = 'alphabetic';
+
+        // Rear wing, diffuser, and taillight finish the racer profile.
+        context.fillStyle = '#161d27';
+        context.fillRect(x + width * 0.08, y + height - 10, width * 0.84, 6);
+        context.fillStyle = lightPaint;
+        context.fillRect(x + width * 0.16, y + height - 12, width * 0.68, 2);
+        context.fillStyle = '#ff3b30';
+        context.fillRect(centre - 3, y + height - 8, 6, 3);
+        this.drawBrakeLights(car, indicators);
+        this.drawIndicators(car, indicators);
     }
 
     drawTruck(car, indicators) {
@@ -122,6 +290,7 @@ class CarRenderer {
         context.fillStyle = '#e74c3c';
         context.fillRect(x + 4, y + height - 12, 10, 7);
         context.fillRect(x + width - 14, y + height - 12, 10, 7);
+        this.drawBrakeLights(car, indicators);
         context.fillStyle = '#17202a';
         [0.27, 0.7].forEach(position => {
             context.fillRect(x - 5, y + height * position, 8, 23);
@@ -218,11 +387,11 @@ class HighwayGame {
         this.road = { lanes: 4, get x() { return canvas.width * 0.23; }, get width() { return canvas.width * 0.54; }, get laneWidth() { return this.width / this.lanes; } };
         this.cars = new CarRenderer(ctx);
         this.roadView = new RoadRenderer(ctx, canvas, this.road);
-        this.player = { x: 0, width: 50, height: 80, speed: 5, color: '#e74c3c', style: 'sport' };
+        this.player = { x: 0, width: 48, height: 75, speed: 5, color: '#e74c3c', style: 'racing' };
         this.reset();
         this.resize();
         this.input = new InputController(canvas, {
-            horn: () => this.audio.horn(),
+            horn: () => this.honk(),
             leftSignal: () => this.startSignal('left'),
             rightSignal: () => this.startSignal('right'),
             hazard: () => { this.hazard = !this.hazard; this.blinkCount = 0; }
@@ -290,6 +459,68 @@ class HighwayGame {
         if (this.leftSignal || this.rightSignal) return;
         this[`${direction}Signal`] = true;
         this.blinkCount = 0;
+        this.requestLaneSpace(direction);
+    }
+
+    requestLaneSpace(direction) {
+        const now = performance.now();
+        const playerLane = Math.max(0, Math.min(this.road.lanes - 1,
+            Math.floor((this.player.x + this.player.width / 2 - this.road.x) / this.road.laneWidth)));
+        const requestedLane = playerLane + (direction === 'left' ? -1 : 1);
+        if (requestedLane < 0 || requestedLane >= this.road.lanes) return;
+
+        this.obstacles.forEach(obstacle => {
+            const closeToPlayer = obstacle.y > this.playerY - obstacle.height * 3 && obstacle.y < this.playerY + this.player.height;
+            if (!closeToPlayer || (obstacle.currentLane !== requestedLane && obstacle.targetLane !== requestedLane)) return;
+            const safeLane = Array.from({ length: this.road.lanes }, (_, lane) => lane)
+                .sort((first, second) => Math.abs(first - obstacle.currentLane) - Math.abs(second - obstacle.currentLane))
+                .find(lane => lane !== requestedLane && lane !== playerLane && this.isLaneClear(lane, obstacle));
+            obstacle.targetLane = obstacle.currentLane === requestedLane
+                ? safeLane ?? obstacle.currentLane
+                : obstacle.currentLane;
+            obstacle.changing = obstacle.targetLane !== obstacle.currentLane;
+            if (obstacle.changing) obstacle.laneChangeDelayUntil = now + 150;
+            if (!safeLane && obstacle.currentLane === requestedLane) obstacle.yieldingBrakeUntil = now + 600;
+            // Reuse the yielding state for the same visual acknowledgement as a horn.
+            obstacle.hornAwareUntil = now + 850;
+            obstacle.laneTimer = 1600;
+        });
+    }
+
+    honk() {
+        this.audio.horn();
+        const now = performance.now();
+        const playerLane = Math.max(0, Math.min(this.road.lanes - 1,
+            Math.floor((this.player.x + this.player.width / 2 - this.road.x) / this.road.laneWidth)));
+
+        // Traffic that is close enough to be a risk hears the horn and immediately
+        // commits to a lane that is not occupied by the player.
+        this.obstacles.forEach(obstacle => {
+            const closeToPlayer = obstacle.y > this.playerY - obstacle.height * 3 && obstacle.y < this.playerY + this.player.height;
+            if (!closeToPlayer || (obstacle.currentLane !== playerLane && obstacle.targetLane !== playerLane)) return;
+            const alreadyYielding = now < (obstacle.hornAwareUntil || 0);
+            const options = [obstacle.currentLane - 1, obstacle.currentLane + 1,
+                ...Array.from({ length: this.road.lanes }, (_, lane) => lane)]
+                .filter((lane, index, lanes) => lane >= 0 && lane < this.road.lanes && lane !== playerLane && lanes.indexOf(lane) === index);
+            const safeLane = options.find(lane => this.isLaneClear(lane, obstacle));
+            obstacle.targetLane = obstacle.currentLane !== playerLane
+                ? obstacle.currentLane
+                : safeLane ?? obstacle.currentLane;
+            obstacle.changing = obstacle.targetLane !== obstacle.currentLane;
+            if (!alreadyYielding && obstacle.changing) obstacle.laneChangeDelayUntil = now + 150;
+            if (!safeLane && obstacle.currentLane === playerLane) obstacle.yieldingBrakeUntil = now + 600;
+            obstacle.laneTimer = 1600;
+            obstacle.hornAwareUntil = now + 1000;
+        });
+    }
+
+    isLaneClear(lane, vehicle) {
+        return !this.obstacles.some(other => {
+            if (other === vehicle) return false;
+            const otherLane = other.changing ? other.targetLane : other.currentLane;
+            const safetyGap = Math.max(vehicle.height, other.height) * 1.2;
+            return otherLane === lane && Math.abs(other.y - vehicle.y) < safetyGap;
+        });
     }
 
     nextLane(currentLane) {
@@ -313,14 +544,23 @@ class HighwayGame {
         });
     }
 
-    updateObstacles(deltaTime) {
+    updateObstacles(deltaTime, timestamp) {
         this.obstacles.forEach(obstacle => {
             obstacle.laneTimer -= deltaTime;
-            if (obstacle.laneTimer <= 0) obstacle.changing = true;
+            if (!obstacle.changing && obstacle.laneTimer <= 0) {
+                obstacle.changing = true;
+                obstacle.laneChangeDelayUntil = timestamp + 150;
+            }
             if (obstacle.changing) {
+                if (timestamp < (obstacle.laneChangeDelayUntil || 0)) return;
                 const targetX = this.road.x + obstacle.targetLane * this.road.laneWidth + (this.road.laneWidth - obstacle.width) / 2;
                 const distance = targetX - obstacle.x;
-                if (Math.abs(distance) > 3) obstacle.x += Math.sign(distance) * 5;
+                const yielding = timestamp < (obstacle.hornAwareUntil || 0);
+                if (Math.abs(distance) > 3) {
+                    const laneChangeStep = yielding ? 11 : 5;
+                    // Never step past the target lane; overshooting made yielding cars oscillate.
+                    obstacle.x += Math.sign(distance) * Math.min(Math.abs(distance), laneChangeStep);
+                }
                 else {
                     obstacle.x = targetX;
                     obstacle.changing = false;
@@ -344,8 +584,9 @@ class HighwayGame {
         if (this.input.isPressed('ArrowLeft', 'a', 'A')) this.player.x -= this.player.speed;
         if (this.input.isPressed('ArrowRight', 'd', 'D')) this.player.x += this.player.speed;
         this.player.x = Math.max(this.road.x, Math.min(this.road.x + this.road.width - this.player.width, this.player.x));
-        const maxSpeed = this.player.style === 'racing' ? 19 : this.player.style === 'truck' ? 10 : 14;
-        const acceleration = this.player.style === 'racing' ? 0.32 : this.player.style === 'truck' ? 0.12 : 0.2;
+        // The dashboard converts game speed to km/h by multiplying by 20, so 45 is 900 km/h.
+        const maxSpeed = this.player.style === 'racing' ? 45 : this.player.style === 'truck' ? 10 : 14;
+        const acceleration = this.player.style === 'racing' ? 0.7 : this.player.style === 'truck' ? 0.12 : 0.2;
         if (this.input.isPressed('ArrowUp', 'w', 'W')) this.targetSpeed = Math.min(maxSpeed, this.targetSpeed + acceleration);
         else if (this.input.isPressed('ArrowDown', 's', 'S')) this.targetSpeed = Math.max(2, this.targetSpeed - 0.15);
         else this.targetSpeed += (5 - this.targetSpeed) * 0.02;
@@ -358,14 +599,25 @@ class HighwayGame {
         }
         this.speedTimer += deltaTime;
         if (this.speedTimer > 3000) {
-            this.targetSpeed = Math.min(this.player.style === 'racing' ? 16 : this.player.style === 'truck' ? 9 : 12, this.targetSpeed + 0.3);
+            this.targetSpeed = Math.min(this.player.style === 'racing' ? 45 : this.player.style === 'truck' ? 9 : 12, this.targetSpeed + 0.3);
             this.maxObstacles = Math.min(15, this.maxObstacles + 1);
             this.speedTimer = 0;
         }
-        this.updateObstacles(deltaTime);
+        this.updateObstacles(deltaTime, timestamp);
         const playerBox = { ...this.player, y: this.playerY, x: this.player.x + 3, width: this.player.width - 6, height: this.player.height - 6 };
         this.obstacles = this.obstacles.filter(obstacle => {
-            obstacle.y += obstacle.speed;
+            const isYieldingToTraffic = timestamp < (obstacle.yieldingBrakeUntil || 0);
+            obstacle.y += obstacle.speed * (isYieldingToTraffic ? 0.5 : 1);
+            const carAhead = this.obstacles.find(other => other !== obstacle
+                && other.y > obstacle.y
+                && other.y - obstacle.y < obstacle.height
+                && other.x < obstacle.x + obstacle.width
+                && other.x + other.width > obstacle.x);
+            if (carAhead) {
+                // Keep a small buffer between traffic cars instead of letting them overlap.
+                obstacle.y = carAhead.y - obstacle.height - 2;
+                obstacle.brakingUntil = timestamp + 160;
+            }
             if (this.collides(playerBox, obstacle)) {
                 this.lives -= 1;
                 this.audio.collision();
@@ -403,8 +655,14 @@ class HighwayGame {
             this.cars.draw(obstacle, {
                 left: signalling && obstacle.targetLane < obstacle.currentLane,
                 right: signalling && obstacle.targetLane > obstacle.currentLane,
-                blink: signalling && Math.floor(timestamp / 200) % 2 === 0
+                blink: signalling && Math.floor(timestamp / 200) % 2 === 0,
+                braking: timestamp < (obstacle.yieldingBrakeUntil || 0) || timestamp < (obstacle.brakingUntil || 0)
             });
+            if (timestamp < (obstacle.hornAwareUntil || 0)) {
+                this.ctx.strokeStyle = '#ffd43b';
+                this.ctx.lineWidth = 2;
+                this.ctx.strokeRect(obstacle.x - 3, obstacle.y - 3, obstacle.width + 6, obstacle.height + 6);
+            }
         });
         this.cars.draw({ ...this.player, y: this.playerY }, this.updateIndicators(timestamp));
         if (this.running) this.roadView.drawDashboard(this);
