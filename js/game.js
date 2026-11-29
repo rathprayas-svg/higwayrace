@@ -435,7 +435,9 @@ class HighwayGame {
         this.canvas.height = Math.round(viewport?.height || window.innerHeight);
         const scale = Math.min(this.canvas.width / 400, 1.5);
         const dimensions = { sport: [50, 80], sedan: [52, 85], truck: [55, 90], racing: [48, 75] }[this.player.style];
-        const handling = { sport: 5, sedan: 4.7, truck: 3.25, racing: 7.4 };
+        // Slightly quicker steering makes a full lane change feel deliberate rather
+        // than stiff, while retaining different handling for each car type.
+        const handling = { sport: 7, sedan: 6.5, truck: 5, racing: 10 };
         [this.player.width, this.player.height] = dimensions.map(value => value * scale);
         this.player.speed = handling[this.player.style];
         this.player.x = Math.max(this.road.x + 8, Math.min(this.road.x + this.road.width - this.player.width - 8, this.player.x || this.canvas.width / 2 - this.player.width / 2));
@@ -532,22 +534,28 @@ class HighwayGame {
     createObstacle() {
         const lane = Math.floor(Math.random() * this.road.lanes);
         const scale = Math.min(this.canvas.width / 400, 1.5);
-        const width = 50 * scale;
-        const height = 80 * scale;
-        const targetLane = this.nextLane(lane);
+        const isTruck = Math.random() < 0.4;
+        const width = (isTruck ? 58 : 50) * scale;
+        const height = (isTruck ? 125 : 80) * scale;
+        const targetLane = isTruck ? lane : this.nextLane(lane);
         this.obstacles.push({
             x: this.road.x + lane * this.road.laneWidth + (this.road.laneWidth - width) / 2,
             y: -height, width, height,
-            color: ['#3498db', '#2ecc71', '#f39c12', '#9b59b6', '#1abc9c'][Math.floor(Math.random() * 5)],
-            speed: this.speed * (0.8 + Math.random() * 0.4), currentLane: lane, targetLane,
-            laneTimer: 300 + Math.random() * 1200, changing: false
+            style: isTruck ? 'truck' : 'sport',
+            color: (isTruck ? ['#607d8b', '#795548', '#546e7a'] : ['#3498db', '#2ecc71', '#f39c12', '#9b59b6', '#1abc9c'])[Math.floor(Math.random() * (isTruck ? 3 : 5))],
+            // Trucks are deliberately slow-moving obstacles that stay in their lane.
+            speed: this.speed * (isTruck ? 0.34 + Math.random() * 0.08 : 0.8 + Math.random() * 0.4),
+            currentLane: lane, targetLane,
+            canChangeLanes: !isTruck,
+            laneTimer: isTruck ? Infinity : 300 + Math.random() * 1200,
+            changing: false
         });
     }
 
     updateObstacles(deltaTime, timestamp) {
         this.obstacles.forEach(obstacle => {
             obstacle.laneTimer -= deltaTime;
-            if (!obstacle.changing && obstacle.laneTimer <= 0) {
+            if (!obstacle.changing && obstacle.canChangeLanes && obstacle.laneTimer <= 0) {
                 obstacle.changing = true;
                 obstacle.laneChangeDelayUntil = timestamp + 150;
             }
@@ -688,7 +696,12 @@ class HighwayGame {
     start() {
         this.audio.initialize();
         document.getElementById('startScreen').style.display = 'none';
-        document.getElementById('gameOverScreen').style.display = 'none';
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const gameOverVideo = document.getElementById('gameOverVideo');
+        gameOverScreen.style.display = 'none';
+        gameOverScreen.classList.remove('show-content');
+        gameOverVideo.pause();
+        gameOverVideo.currentTime = 0;
         this.reset();
         this.resize();
         this.player.x = this.canvas.width / 2 - this.player.width / 2;
@@ -705,7 +718,18 @@ class HighwayGame {
         this.audio.stopEngine();
         this.audio.gameOver();
         document.getElementById('finalScore').textContent = this.score;
-        document.getElementById('gameOverScreen').style.display = 'flex';
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const gameOverVideo = document.getElementById('gameOverVideo');
+        gameOverScreen.style.display = 'flex';
+        gameOverScreen.classList.remove('show-content');
+        gameOverVideo.currentTime = 0;
+        const playback = gameOverVideo.play();
+        playback?.catch(() => {
+            // If the browser blocks sound autoplay, still show the supplied game-over video.
+            gameOverVideo.muted = true;
+            gameOverVideo.play();
+        });
+        requestAnimationFrame(() => gameOverScreen.classList.add('show-content'));
     }
 }
 

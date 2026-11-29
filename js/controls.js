@@ -4,6 +4,7 @@ window.InputController = class InputController {
         this.actions = actions;
         this.keys = {};
         this.touchStartX = 0;
+        this.touchSteeringThreshold = 12;
         this.bindKeyboard();
         this.bindTouchSteering();
         this.bindButtons();
@@ -41,9 +42,10 @@ window.InputController = class InputController {
         }, { passive: false });
         this.canvas.addEventListener('touchmove', event => {
             const difference = event.touches[0].clientX - this.touchStartX;
-            this.setKey('ArrowLeft', difference < -30);
-            this.setKey('ArrowRight', difference > 30);
-            this.touchStartX = event.touches[0].clientX;
+            // Keep the starting point for the whole gesture. Resetting it on every
+            // move meant a slow, natural swipe rarely crossed the old 30px threshold.
+            this.setKey('ArrowLeft', difference < -this.touchSteeringThreshold);
+            this.setKey('ArrowRight', difference > this.touchSteeringThreshold);
             event.preventDefault();
         }, { passive: false });
         ['touchend', 'touchcancel'].forEach(name => this.canvas.addEventListener(name, () => this.clearSteering()));
